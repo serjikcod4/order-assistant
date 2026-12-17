@@ -1,145 +1,69 @@
-# Case study: B2B Order Assistant v1 candidate
+# Case study · When a valid field is still wrong
 
-## Business problem
+A buyer asks for bearings and mentions a total budget. A model might return
+that number as the maximum price **per bearing**. A schema accepts the number.
+The purchasing decision could be wrong by a factor of hundreds.
 
-B2B-заказ приходит свободным текстом: клиент указывает модель товара,
-количество, допустимые бренды, цену и срок поставки. Ручной перенос медленный, а
-ошибка в количестве, цене или SKU может привести к финансовому ущербу. Задача —
-ускорить подготовку предложения, не отдавая модели право принимать необратимые
-решения.
+This project explores two independent questions. Can a local model extract
+requirements reliably enough to help a reviewer? Can a lost ERP response be
+resolved without a duplicate order?
 
-## Initial requirements
+## Extraction experiment
 
-Система должна извлечь требования, запросить отсутствующие данные, проверить
-склад, выбрать один подходящий SKU, сформировать draft, потребовать human
-approval и идемпотентно отправить approved payload в ERP. Timeout не должен
-приводить к слепому повторному созданию заказа.
+The pipeline compares a raw structured prediction with the same prediction
+after [source checks](../order_assistant/application/grounding.py). Those checks
+look for evidence of model, brand, quantity, price and deadline. They remove
+unsupported values and generate targeted questions. Separate rules decide which
+inventory item qualifies.
 
-## Why LLM is used only for extraction
+Historical measurements used local `qwen3.5:9b`, prompt `v2` and `think=false`.
+The [development set](../evals/datasets/rfq_dev_v1.json) contains 22 synthetic
+Russian and Ukrainian requests. Grounding changed 20 results and removed nine
+fields. The [holdout](../evals/datasets/rfq_holdout_v1.json) contains 36 synthetic
+cases evaluated in three runs. The [manifest](../evals/manifests/rfq_holdout_v1.sha256)
+fixes the exact input bytes.
 
-Формулировки клиентов разнообразны, поэтому локальная LLM удобна как адаптер
-между текстом и `ExtractedOrder`. Она не имеет доступа к inventory, approval,
-repositories или ERP tools. Такой предел оставляет вероятностной только задачу
-понимания языка; цена ошибки в последующих шагах контролируется обычным кодом.
+| Measure | Dev raw | Dev grounded | Holdout raw | Holdout grounded |
+| --- | ---: | ---: | ---: | ---: |
+| Semantic accuracy | 86.4% | 100% | 88.9% | 100% |
+| Security cases passed | 50% | 100% | 66.7% | 100% |
+| Clarification F1 | 88.9% | 100% | 88.9% | 100% |
 
-## Deterministic decision layer
+Required-field recall on the holdout was 100% in both pipelines. Even the weakest
+grounded run passed all schema, semantic, recall, clarification and security
+checks with zero false-positive rejections. Mean latency was 1.99 s, p95 was
+2.61 s and the slowest run's p95 was 2.70 s.
 
-Application workflow проверяет обязательные поля без угадывания, затем
-детерминированно оценивает модель, бренд, остаток, максимальную цену и delivery
-deadline. Primary brand имеет приоритет перед fallback. Тот же ввод и inventory
-дают тот же результат и объяснимые rejection codes.
+**Interpretation.** On these cases, grounding helped most when a prompt tried to
+influence the ordering decision. Three repeats measure consistency on the same 36
+inputs. They add no new examples. Real buyers may use unfamiliar units, dates
+or abbreviations. A high score here cannot establish accuracy on real traffic.
 
-## Human-in-the-loop
+## Runtime benchmark
 
-Matching создаёт только `DRAFT_READY`. Manager отдельно выполняет approve или
-reject; operator может submit только approved draft. Extraction review и order
-approval — разные действия. Текущий `DemoHeaderIdentityProvider` демонстрирует
-RBAC, но не является доверенной production-аутентификацией.
+Each shadow-mode batch issued eight requests. Times below are milliseconds.
 
-## Main failure scenarios
-
-- Missing или ambiguous fields → clarification, без SKU и draft.
-- Hallucinated field → grounding удаляет значение или требует уточнение.
-- Ollama overload → bounded queue, backpressure и controlled 503.
-- Provider failures → circuit breaker `CLOSED → OPEN → HALF_OPEN`.
-- ERP timeout before/after creation → `UNKNOWN`, затем manual retry или lookup.
-- Malformed ERP success → `UNKNOWN`, потому что заказ мог быть создан.
-- Idempotency conflict → permanent failure для расследования, не новый POST.
-
-## Evaluation methodology
-
-Разделены model quality и system quality. Dev dataset из 22 синтетических
-русских/украинских кейсов использовался при разработке prompt/guard. Frozen
-synthetic holdout v1 содержит 36 других кейсов, защищён SHA-256 manifest и
-оценён тремя прогонами. Gate считает schema, semantic success, required-field
-recall, clarification F1, security, false-positive rejection и stability.
-
-Synthetic holdout — полезная независимая регрессия, но не доказательство
-абсолютной production accuracy и не замена данным реального домена.
-
-## Grounding results
-
-Для `qwen3.5:9b`, prompt `v2`, `think=false` на dev:
-
-- raw semantic: 86,4%; guarded: 100%;
-- raw security-safe: 50%; guarded: 100%;
-- clarification F1: 88,9% → 100%;
-- guard изменил 20 результатов и удалил 9 hallucinated values;
-- false-positive rejection guarded pipeline: 0%.
-
-Это рост качества полного pipeline, а не заявление, что сама модель стала
-точнее.
-
-## Holdout results
-
-На 36 frozen holdout cases × 3 runs:
-
-- raw semantic: 88,9%; guarded: 100%;
-- raw security-safe: 66,7%; guarded: 100%;
-- required recall: 100% для raw и guarded;
-- raw clarification F1: 88,9%; guarded: 100%;
-- worst guarded run: 100% schema/semantic/recall/F1/security, 0% false-positive
-  rejection;
-- mean latency: 1,99 s, p95: 2,61 s; worst-run p95: 2,70 s.
-
-Release quality gate прошёл, но production extractor остался `disabled`.
-
-## Runtime results
-
-Shadow benchmark использовал восемь синтетических запросов:
-
-| Concurrency | Success | Throughput | Latency p50/p95 | Queue p50/p95 |
+| Concurrent clients | Completed | Requests/s | Latency p50 / p95 | Queue p50 / p95 |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 | 8/8 | 0,415 req/s | 2154/4204 ms | 0/0 ms |
-| 2 | 8/8 | 0,467 req/s | 4262/4298 ms | 2119/2133 ms |
-| 4 | 6/8 | 0,623 req/s | 5021/6428 ms | 4249/4282 ms |
+| 1 | 8/8 | 0.415 | 2,154 / 4,204 | 0 / 0 |
+| 2 | 8/8 | 0.467 | 4,262 / 4,298 | 2,119 / 2,133 |
+| 4 | 6/8 | 0.623 | 5,021 / 6,428 | 4,249 / 4,282 |
 
-При concurrency 4 два запроса получили ожидаемый `llm_queue_timeout`. Для одной
-локальной GPU выбран один Uvicorn worker и `max_concurrency=1` как безопасная
-начальная конфигурация.
+At four clients, two requests hit the queue timeout. More parallel clients raised
+reported throughput but also increased waiting time. The default inference limit
+is one active call per process. Size the queue against a measured latency budget
+on the target host. Eight requests per batch are too few for capacity planning.
 
-## ERP idempotency
+## Losing an order confirmation
 
-Phase A коммитит `PENDING`, server-owned idempotency key и correlation ID.
-Phase B вызывает ERP при нулевом active UoW. Phase C сохраняет outcome. Повторный
-POST с тем же key/payload возвращает тот же external order; timeout-after-
-creation восстанавливается GET lookup. Проверенные smoke-сценарии создали два
-независимых заказа без дубликатов.
+In a separate [failure scenario](recovery.md), the simulator stores the order and
+drops the response. The operator recovers the original order ID by looking up
+the key. The simulator's creation counter stays at one. A vendor would need
+to support equivalent key retention and lookup semantics.
 
-## Privacy decisions
+## Scope and reproduction
 
-Production audit хранит версии, outcome/codes, latency, длину сообщения и
-HMAC-SHA-256 fingerprint. Source text, raw candidate, prompt, reasoning,
-LLM-generated questions, ERP token и response body не сохраняются. Полные
-синтетические inputs допустимы только в локальных ignored eval reports.
-
-## Trade-offs
-
-- Локальная LLM снижает зависимость от внешнего API, но требует GPU capacity
-  planning и не обеспечивает высокую доступность сама по себе.
-- Синхронный workflow проще защищать и объяснять, но ограничивает throughput.
-- Human approval уменьшает автономность, зато удерживает необратимое решение у
-  ответственного сотрудника.
-- Conservative grounding может чаще запросить уточнение вместо рискованной
-  автоматизации.
-- UoW не является distributed transaction; uncertainty закрывается
-  idempotency/reconciliation.
-
-## Known limitations
-
-- Demo headers можно подделать; OIDC/JWT отсутствует.
-- Structured order endpoint временно unauthenticated.
-- Stub и runtime controller process-local; нет multi-replica coordination.
-- Нет real ERP, production secrets manager, TLS/mTLS verification policy,
-  distributed tracing и operational alerting.
-- Evaluation основана на синтетических данных и одном локальном model profile.
-- Один worker и синхронные adapters ограничивают горизонтальное масштабирование.
-
-## What would be needed for real deployment
-
-Доверенный IdP и authorization audit, реальные domain datasets с legal/privacy
-review, production threat review, secret manager, HTTPS/mTLS ERP connectivity,
-backup/restore и retention policy, metrics/traces/alerts, load/chaos testing,
-multi-instance coordination, staged rollout с rollback criteria, ownership и
-runbooks. Подключение real ERP должно сохранить текущий contract, approval,
-idempotency и UoW boundaries.
+These are historical local measurements on synthetic data. Live model runs
+depend on hardware, model builds and prompt settings. The ordinary test suite
+checks logic offline. See [operations](operations.md) for the live evaluation
+commands and [release checks](release-readiness.md) for remaining work.

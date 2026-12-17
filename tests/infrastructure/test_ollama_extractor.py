@@ -22,7 +22,7 @@ def test_valid_output_and_request_contract_ignore_thinking() -> None:
         captured.update(json.loads(request.content))
         return httpx.Response(200, json={"message": {"content": json.dumps(VALID), "thinking": "secret"}})
     client = httpx.Client(transport=httpx.MockTransport(handler))
-    result = OllamaOrderExtractor("http://localhost:11434", "qwen3.5:9b", 120, client).extract("заявка")
+    result = OllamaOrderExtractor("http://localhost:11434", "qwen3.5:9b", 120, client).extract("request")
 
     assert result.quantity == 500
     assert captured["model"] == "qwen3.5:9b"

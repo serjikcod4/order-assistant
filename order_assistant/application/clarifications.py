@@ -2,36 +2,36 @@ from order_assistant.domain import GroundingIssueCode
 
 
 MISSING_FIELD_QUESTIONS = {
-    "model": "Уточните модель товара.",
-    "quantity": "Уточните необходимое количество.",
-    "primary_brand": "Уточните предпочтительного производителя.",
-    "max_unit_price": "Уточните максимальную цену за единицу.",
-    "delivery_deadline": "Уточните крайний срок доставки.",
+    "model": "Which product model do you need?",
+    "quantity": "How many units do you need?",
+    "primary_brand": "Which brand do you prefer?",
+    "max_unit_price": "What is the maximum unit price?",
+    "delivery_deadline": "What is the delivery deadline?",
 }
 
 QUESTION_BY_CODE = {
-    GroundingIssueCode.MISSING_MODEL: "Укажите точную модель товара.",
-    GroundingIssueCode.UNGROUNDED_MODEL: "Укажите точную модель товара.",
-    GroundingIssueCode.MISSING_QUANTITY: "Укажите необходимое количество.",
-    GroundingIssueCode.UNGROUNDED_QUANTITY: "Укажите необходимое количество.",
+    GroundingIssueCode.MISSING_MODEL: "Please specify the exact product model.",
+    GroundingIssueCode.UNGROUNDED_MODEL: "Please specify the exact product model.",
+    GroundingIssueCode.MISSING_QUANTITY: "Please specify the required quantity.",
+    GroundingIssueCode.UNGROUNDED_QUANTITY: "Please specify the required quantity.",
     GroundingIssueCode.MISSING_PRIMARY_BRAND: (
-        "Укажите допустимого производителя: SKF, FAG или NSK."
+        "Please select a supported brand (SKF, FAG or NSK)."
     ),
     GroundingIssueCode.UNGROUNDED_PRIMARY_BRAND: (
-        "Укажите допустимого производителя: SKF, FAG или NSK."
+        "Please select a supported brand (SKF, FAG or NSK)."
     ),
     GroundingIssueCode.UNSUPPORTED_BRAND: (
-        "Укажите допустимого производителя: SKF, FAG или NSK."
+        "Please select a supported brand (SKF, FAG or NSK)."
     ),
-    GroundingIssueCode.MISSING_PRICE: "Укажите максимальную цену за единицу.",
+    GroundingIssueCode.MISSING_PRICE: "Please specify the maximum unit price.",
     GroundingIssueCode.UNGROUNDED_PRICE: (
-        "Укажите максимальную цену за единицу."
+        "Please specify the maximum unit price."
     ),
     GroundingIssueCode.MISSING_DELIVERY_DEADLINE: (
-        "Укажите точные дату и время доставки."
+        "Please specify the exact delivery date and time."
     ),
     GroundingIssueCode.AMBIGUOUS_DELIVERY_DEADLINE: (
-        "Укажите точные дату и время доставки."
+        "Please specify the exact delivery date and time."
     ),
 }
 

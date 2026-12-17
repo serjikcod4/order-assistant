@@ -1,24 +1,21 @@
-# ADR 006: Локальная Ollama
+# ADR 006 · Make local inference optional
 
-Status: Accepted for portfolio v1.
+Accepted for the v1 candidate
 
 ## Context
 
-Проекту нужен реальный structured extraction experiment без cloud API keys и
-передачи текста внешнему provider.
+The demo should be usable without cloud credentials. Testing extraction must be possible on a machine without a model.
 
 ## Decision
 
-Использовать локальную Ollama с зафиксированным профилем `qwen3.5:9b`, prompt
-`v2`, `think=false`. Backend остаётся opt-in и disabled по умолчанию.
+Use an Ollama adapter behind the extractor interface. Disable it by default and exercise the offline suite with controlled responses. Run live evaluation separately.
 
 ## Consequences
 
-Нет внешней LLM-сети и API billing; окружение воспроизводимо на имеющемся host.
-Доступность и throughput зависят от локальной GPU, а Ollama не является
-production HA platform.
+The operator controls the host and model. Latency, memory use and prediction quality depend on the chosen build and hardware. Local inference still needs access controls.
 
 ## Alternatives considered
 
-Cloud LLM отклонена для этого этапа из-за secrets/privacy scope. Полный отказ от
-LLM не показал бы structured extraction и grounding boundary.
+A hosted model would introduce a service dependency and a separate data-handling boundary. Embedding a model in the API would couple its resource use to each worker.
+
+[Architecture and decisions](../architecture.md)

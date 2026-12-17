@@ -7,9 +7,9 @@ from pydantic import ValidationError
 from order_assistant.config import Settings
 
 
-def test_lesson_19_import_is_silent() -> None:
+def test_runtime_import_is_silent() -> None:
     result = subprocess.run(
-        [sys.executable, "-c", "import lesson_19"],
+        [sys.executable, "-c", "import order_assistant.application.runtime"],
         check=True,
         capture_output=True,
         text=True,

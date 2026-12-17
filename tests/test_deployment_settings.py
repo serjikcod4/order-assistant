@@ -16,7 +16,16 @@ from order_assistant.config import Settings
 
 
 ROOT = Path(__file__).parents[1]
+
+
 STRONG_KEY = "test-only-key-with-at-least-32-characters"
+
+
+def test_demo_services_publish_ports_only_on_loopback() -> None:
+    for name, service in (("compose.yaml", "api"), ("compose.erp-stub.yaml", "erp-stub")):
+        config = yaml.safe_load((ROOT / name).read_text(encoding="utf-8"))
+        ports = config["services"][service]["ports"]
+        assert ports and all(port.startswith("127.0.0.1:") for port in ports)
 
 
 def test_disabled_production_settings_do_not_require_ollama(tmp_path: Path) -> None:
@@ -145,9 +154,9 @@ def test_runtime_and_dev_dependencies_are_separated_and_constrained() -> None:
     )
 
 
-def test_lesson_20_import_is_silent() -> None:
+def test_settings_import_is_silent() -> None:
     result = subprocess.run(
-        [sys.executable, "-c", "import lesson_20"],
+        [sys.executable, "-c", "import order_assistant.config.settings"],
         cwd=ROOT,
         check=True,
         capture_output=True,

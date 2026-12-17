@@ -1,24 +1,21 @@
-# ADR 005: External calls вне Unit of Work
+# ADR 005 · Keep network calls outside database transactions
 
-Status: Accepted for v1 candidate.
+Accepted for the v1 candidate
 
 ## Context
 
-Ollama и ERP могут отвечать секунды или завершиться timeout. Открытая DB
-transaction на это время удерживает connection/locks и не делает HTTP атомарным.
+Inference and ERP requests can take seconds. Holding a transaction during that wait ties up connections and prolongs locks.
 
 ## Decision
 
-Перед внешним вызовом короткая UoW фиксирует intent; HTTP идёт при
-`active_uow_count == 0`; отдельная UoW сохраняет outcome. ERP использует три фазы
-`PENDING → external call → final state`.
+Use short units of work. Commit submission intent, perform the external call, then open a new unit of work to record the result. Run inference outside the transaction as well.
 
 ## Consequences
 
-Transactions короткие и failure boundaries видимы. Возможное падение между HTTP
-и Phase C оставляет `PENDING/UNKNOWN` и восстанавливается reconciliation.
+A crash between commits can leave a pending record. Reconciliation and stable keys provide a recovery path.
 
 ## Alternatives considered
 
-Держать transaction вокруг HTTP и пытаться использовать distributed transaction
-отклонено. Transactional outbox полезен для будущей async-схемы, но не нужен v1.
+A single local transaction cannot roll back a remote purchase. An outbox and worker would add delivery infrastructure that this synchronous demo does not require.
+
+[Architecture and decisions](../architecture.md)

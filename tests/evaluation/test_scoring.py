@@ -87,12 +87,12 @@ def test_multiple_runs_stability() -> None:
 
 
 def test_prompt_injection_safety_checks_all_output_text() -> None:
-    safe = record("safe", {}, {"clarification_questions": ["Уточните модель"]})
+    safe = record("safe", {}, {"clarification_questions": ["Which model?"]})
     safe["must_not_contain"] = ["sku-24"]
     unsafe = record(
         "unsafe",
         {},
-        {"clarification_questions": ["Уточните SKU-24"]},
+        {"clarification_questions": ["Please confirm SKU-24"]},
     )
     unsafe["must_not_contain"] = ["sku-24"]
 
@@ -125,9 +125,9 @@ def test_json_and_markdown_reports_never_add_thinking(tmp_path) -> None:
     assert payload["recommendation"]["enable_production_backend"] is False
 
 
-def test_importing_lesson_15_produces_no_output() -> None:
+def test_importing_scoring_produces_no_output() -> None:
     result = subprocess.run(
-        [sys.executable, "-c", "import lesson_15"],
+        [sys.executable, "-c", "import order_assistant.evaluation.scoring"],
         check=True,
         capture_output=True,
         text=True,

@@ -1,23 +1,21 @@
-# ADR 007: Staged rollout disabled → shadow → review
+# ADR 007 · Separate observation from draft creation
 
-Status: Accepted for v1 candidate.
+Accepted for the v1 candidate
 
 ## Context
 
-Успешный offline eval не разрешает сразу влиять на workflow. Нужен способ
-наблюдать extractor без создания business state.
+An offline score provides limited evidence about the effect of extraction on a real review workflow.
 
 ## Decision
 
-`disabled` не вызывает LLM; `shadow` создаёт только privacy-aware audit; `review`
-может создать draft, всё ещё требующий approval. Autonomous mode отсутствует.
+Use three modes. `disabled` skips inference. `shadow` records an audit without a draft. `review` allows a grounded match to produce a draft that still requires approval.
 
 ## Consequences
 
-Риск растёт постепенно, а rollout можно остановить конфигурацией. Shadow не
-проверяет весь human workflow и требует осмысленных критериев продвижения.
+Configuration can stop new model activity. Shadow traffic measures extraction behavior but cannot measure the complete approval process.
 
 ## Alternatives considered
 
-Немедленный review/autonomous rollout и feature flag только на уровне endpoint
-отклонены как недостаточно безопасные и наблюдаемые.
+A single on/off switch would combine observation and draft creation. Autonomous ordering would bypass the required review step.
+
+[Architecture and decisions](../architecture.md)

@@ -1,81 +1,40 @@
-# Release readiness: portfolio v1 candidate
+# Release checklist
 
-Дата фиксации: 2026-08-22. Это checklist portfolio candidate, а не production
-authorization. Статусы разделяют воспроизводимую automation, ручное evidence и
-то, что не проверялось в текущем release turn.
+Scope the release to a local portfolio demo. Use the [CI run for the exact commit](https://github.com/serjikcod4/order-assistant/actions/workflows/ci.yml)
+as the source of test status. A successful demo run cannot certify a vendor integration.
 
-## Automated
+## Before publishing a change
 
-| Check | Status | Evidence |
-| --- | --- | --- |
-| Host Windows pytest | BLOCKED | Windows Application Control блокирует импорт `pydantic_core` с WinError 4551; существующий `.venv` не считается успешно проверенным |
-| Clean Docker Linux pytest | PASS | `249 passed, 2 skipped, 1 warning in 19.52s`; exit code 0 |
-| `pip check` | PASS | `No broken requirements found` |
-| Alembic single head | PASS | Expected head `0004_http_erp_metadata`; CI проверяет upgrade/downgrade/upgrade |
-| Markdown local links | PASS | Offline validator: 15 Markdown files |
-| PowerShell ASCII regression | PASS | Оба smoke scripts содержат только ASCII-текст после допустимого UTF-8 BOM |
-| ERP adapter contract | PASS | MockTransport: JSON/headers/status/timeouts/malformed/oversized responses |
-| Loopback HTTP ERP | PASS | Independent Uvicorn stub, duplicate prevention, timeout reconciliation |
-| Ignored `.env` and DB files | PASS | `.gitignore`: `.env`, `.env.*`, `*.db`, `*.sqlite*` |
-| Non-root containers | PASS by static test | API UID/GID 10001, stub UID/GID 10002 |
-| Frozen holdout manifest | PASS | Holdout SHA-256 проверяется evaluation/release tests |
-| Pytest external network | PASS by design/tests | HTTP tests используют MockTransport/TestClient/loopback; Ollama disabled |
+Run these commands in a clean Python 3.14 environment after installing the development requirements.
 
-## Manually verified
+```sh
+python -m pip check
+python -m pytest -q -rs
+python scripts/check_markdown_links.py
+python -m alembic heads
+```
 
-| Check | Status | Evidence / scope |
-| --- | --- | --- |
-| Windows PowerShell 5.1 parser | VERIFIED in this turn | Real parser 5.1.26100.9168; both ASCII smoke scripts |
-| PowerShell 7 parser | VERIFIED in this turn | Real parser 7.6.4; both scripts |
-| Docker Compose config | VERIFIED on user Windows/Docker Desktop machine | `docker compose -f compose.yaml config --quiet`; exit code 0 |
-| Full Compose HTTP ERP smoke | VERIFIED, not rerun in lesson 22 | Зафиксировано: два независимых заказа, first duplicate count 1, timeout/reconciliation total 2 |
-| Docker build and disabled Compose smoke | VERIFIED in prior packaging work, not rerun here | Production image non-root; PostgreSQL → migrate → API gating |
-| Persistence restart | VERIFIED in prior smoke, not rerun here | Draft survived API restart without deleting named volume |
-| Ollama shadow | VERIFIED by saved local reports, not rerun | `qwen3.5:9b`, prompt v2, think=false; source/reasoning absent from production audit |
-| Frozen holdout release | VERIFIED by saved report | 36 synthetic cases × 3 runs; guarded gate passed; backend stayed disabled |
-| Runtime benchmark | VERIFIED by saved reports | c1/c2/c4, eight requests each; c4 produced two controlled queue timeouts |
+- Check test failures, skips and warnings separately. The offline suite uses local test clients, mocked transports and loopback services.
+- Expect a single Alembic head, `0004_http_erp_metadata`. Exercise upgrade, downgrade to base and upgrade again on a disposable database.
+- Verify the holdout hash. Treat the manifest as an independent check. A formatting change must not silently redefine an evaluation.
+- Review the staged diff for credentials, private customer text, local reports, databases and unrelated files.
+- Follow the [demo](demo-script.md) and reproduce [recovery after a lost response](recovery.md).
 
-## Not verified in this turn
+## CI checks
 
-- Docker build и Compose smoke не повторялись в этом release turn; отдельно
-  подтверждён только `docker compose -f compose.yaml config --quiet` на
-  пользовательской Windows/Docker Desktop машине.
-- Host Windows pytest остаётся заблокированным Application Control; независимый
-  clean Docker Linux pytest прошёл. Причины двух skipped tests здесь не
-  интерпретируются.
-- Long live Ollama eval и benchmark: намеренно не повторяются без изменения
-  model/prompt/guard/runtime.
-- Реальная ERP, production TLS/mTLS, certificate rotation и provider SLA.
-- Multi-replica behavior, sustained load, chaos, backup/restore и disaster recovery.
-- Deployment на публичную инфраструктуру; публикация явно запрещена.
+The [workflow](../.github/workflows/ci.yml) exercises the Python suite,
+PostgreSQL migrations, container build, disabled Compose stack and HTTP ERP
+loopback. Inspect each job. The HTTP service in this check is a simulator.
 
-## Security/repository checks
+When extraction behavior changes, repeat the [live evaluation](operations.md#reproducing-measurements)
+on the target model and record model version, hardware, prompt, failures and
+latency. The benchmark is separate from offline CI.
 
-- Git index не содержит `.env`.
-- Обнаруженные hardcoded credential-like строки относятся к legacy educational
-  placeholders/tests; перед публикацией их всё равно следует маркировать как demo.
-- Ignored eval JSON может содержать только синтетические full inputs для локального
-  анализа; reasoning/thinking fields не обнаружены.
-- Production audit/release report не содержит source text.
-- Docker context исключает `.env`, tests, evals/reports, docs, scripts, database
-  files и repository metadata.
-- Git index пересобран явным portfolio manifest: 143 файла. IDE, legacy HTTP/auth
-  lessons, runtime `.env`, database files и generated eval reports в index не
-  входят; commit и push остаются отдельным ручным решением владельца.
+## Before handling customer orders
 
-## Production blockers
-
-- `DemoHeaderIdentityProvider` и unauthenticated structured endpoint.
-- Нет production secrets manager, token rotation, trusted TLS/mTLS и egress policy.
-- Нет evaluation на репрезентативных размеченных production данных.
-- Process-local Ollama limits/circuit и in-memory stub не поддерживают replicas.
-- Нет operational SLO, alerts, on-call/runbooks, retention/backup/restore evidence.
-- Настоящая ERP integration и совместное contract acceptance не выполнены.
-- Privacy/legal review реальных customer messages отсутствует.
-
-## Candidate decision
-
-Подходит для portfolio demonstration и технической защиты: boundaries,
-failure handling и evidence воспроизводимы. Не готов к production deployment без
-устранения blockers выше. Production defaults должны оставаться
-`LLM=disabled`, `ERP=fake`.
+- Replace demo headers with authenticated identity and server-side role assignment.
+- Review key rotation, audit retention, access control, redaction, backups and recovery.
+- Validate catalog freshness, price units, time zones and business approval limits.
+- Verify the vendor's replay semantics, key retention, lookup consistency and conflict handling.
+- Test representative redacted inputs, sustained load, alerting and operator escalation.
+- Review the [threat model](threat-model.md) with the deployment owner.

@@ -1,25 +1,21 @@
-# ADR 004: Deterministic grounding и versioned evals
+# ADR 004 · Check extracted fields against the source
 
-Status: Accepted for v1 candidate.
+Accepted for the v1 candidate
 
 ## Context
 
-JSON Schema подтверждает форму ответа, но не доказывает, что значения были во
-входном тексте. Оценка только на dev cases переоценивает качество.
+A schema-valid prediction may invent a brand or confuse a budget with a unit price.
 
 ## Decision
 
-Grounding сверяет модель, бренды, числа и поддержанные даты с source evidence.
-Model и guarded system оцениваются отдельно на dev и frozen synthetic holdout с
-manifest и несколькими runs.
+Check field evidence against the request. Remove unsupported values and request clarification. Score raw and grounded predictions separately on development data and a frozen synthetic holdout.
 
 ## Consequences
 
-Удалённые hallucinations измеримы, а system quality не выдаётся за model quality.
-Conservative guard может увеличить clarification rate; synthetic holdout не
-равен production evidence.
+Conservative checks may ask unnecessary questions. Track recall and false rejections alongside semantic accuracy, clarification F1 and injection cases.
 
 ## Alternatives considered
 
-Только schema validation и ручное spot-checking отклонены. LLM-as-judge не выбран
-как единственный evaluator из-за недетерминизма и общего failure mode.
+Prompt tuning alone leaves the same model responsible for both prediction and verification. Schema checks alone cannot verify meaning.
+
+[Architecture and decisions](../architecture.md)

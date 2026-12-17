@@ -335,9 +335,9 @@ def test_alembic_upgrade_and_downgrade(tmp_path: Path) -> None:
     engine.dispose()
 
 
-def test_import_lesson_18_is_silent() -> None:
+def test_import_audits_is_silent() -> None:
     result = subprocess.run(
-        [sys.executable, "-c", "import lesson_18"],
+        [sys.executable, "-c", "import order_assistant.application.audits"],
         check=True,
         capture_output=True,
         text=True,

@@ -3,12 +3,14 @@ from decimal import Decimal
 import subprocess
 import sys
 
-from lesson_08 import Brand, InventoryItem, inventory
-from lesson_10 import ExtractedOrder
-from lesson_11 import (
+from order_assistant.application.workflow import process_customer_order
+from order_assistant.domain import (
+    Brand,
+    ExtractedOrder,
+    InventoryItem,
     OrderProcessingStatus,
-    process_customer_order,
 )
+from order_assistant.infrastructure.demo_data import demo_inventory as inventory
 
 
 FULL_RESPONSE = {
@@ -35,7 +37,7 @@ class SpyExtractor:
 
 
 def process(response_data: dict[str, object], items: list[InventoryItem] = inventory):
-    return process_customer_order("Исходное письмо", SpyExtractor(response_data), items)
+    return process_customer_order("Original email", SpyExtractor(response_data), items)
 
 
 def test_complete_request_ends_with_draft_ready() -> None:
@@ -110,7 +112,7 @@ def test_primary_brand_has_priority_over_cheaper_fallback() -> None:
 
 
 def test_extractor_is_called_once() -> None:
-    message = "Нужны подшипники"
+    message = "We need bearings"
     extractor = SpyExtractor(FULL_RESPONSE)
 
     process_customer_order(message, extractor, inventory)
@@ -119,7 +121,7 @@ def test_extractor_is_called_once() -> None:
 
 
 def test_extractor_receives_original_message() -> None:
-    message = "Нужны подшипники"
+    message = "We need bearings"
     extractor = SpyExtractor(FULL_RESPONSE)
 
     process_customer_order(message, extractor, inventory)
@@ -127,9 +129,9 @@ def test_extractor_receives_original_message() -> None:
     assert extractor.calls == [message]
 
 
-def test_importing_lesson_11_produces_no_output() -> None:
+def test_importing_workflow_produces_no_output() -> None:
     result = subprocess.run(
-        [sys.executable, "-c", "import lesson_11"],
+        [sys.executable, "-c", "import order_assistant.application.workflow"],
         check=True,
         capture_output=True,
         text=True,

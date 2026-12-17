@@ -1,0 +1,2 @@
+# Evaluation manifests verify exact file bytes across platforms.
+evals/datasets/*.json text eol=lf

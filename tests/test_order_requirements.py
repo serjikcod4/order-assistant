@@ -6,13 +6,12 @@ import sys
 import pytest
 from pydantic import ValidationError
 
-from lesson_08 import Brand
-from lesson_10 import (
+from order_assistant.application.extraction import (
     MISSING_FIELD_QUESTIONS,
-    ExtractedOrder,
-    MockOrderExtractor,
     build_order_requirements,
 )
+from order_assistant.domain import Brand, ExtractedOrder
+from order_assistant.infrastructure.extractors import MockOrderExtractor
 
 
 FULL_RESPONSE = {
@@ -85,7 +84,7 @@ def test_several_missing_fields_create_several_questions() -> None:
 
 
 def test_existing_clarification_questions_are_preserved() -> None:
-    question = "Уточните допустимый тип упаковки."
+    question = "Which packaging is acceptable?"
     extracted = ExtractedOrder.model_validate(
         {**FULL_RESPONSE, "clarification_questions": [question]}
     )
@@ -118,9 +117,9 @@ def test_negative_maximum_price_is_rejected_by_pydantic() -> None:
         ExtractedOrder.model_validate({**FULL_RESPONSE, "max_unit_price": "-1"})
 
 
-def test_importing_lesson_10_produces_no_output() -> None:
+def test_importing_extraction_produces_no_output() -> None:
     result = subprocess.run(
-        [sys.executable, "-c", "import lesson_10"],
+        [sys.executable, "-c", "import order_assistant.application.extraction"],
         check=True,
         capture_output=True,
         text=True,

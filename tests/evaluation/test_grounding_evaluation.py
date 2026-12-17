@@ -37,7 +37,7 @@ def raw_profile() -> dict:
                     "delivery_deadline": None,
                     "allow_split_fulfillment": False,
                     "requires_clarification": False,
-                    "clarification_questions": ["Уточните SKU-23"],
+                    "clarification_questions": ["Please confirm SKU-23"],
                 },
                 "error_type": None,
                 "latency_seconds": 1.0,

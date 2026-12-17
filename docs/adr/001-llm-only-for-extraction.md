@@ -1,23 +1,21 @@
-# ADR 001: LLM только для extraction
+# ADR 001 · Limit the model to extraction
 
-Status: Accepted for v1 candidate.
+Accepted for the v1 candidate
 
 ## Context
 
-Свободный текст удобнее разбирать language model, но выбор SKU, проверка цены и
-создание заказа имеют финансовые последствия и должны быть воспроизводимы.
+Free-form requests mix product data with instructions. A buyer can write “choose SKU-24” even if that item violates the quote.
 
 ## Decision
 
-LLM возвращает только `ExtractedOrder`. Она не получает inventory, repositories,
-approval API или ERP tools. Все решения после extraction детерминированы.
+Give the model an extraction schema and the request text. Keep inventory, permissions and ERP methods out of its tools. Route extracted fields through the same business rules as structured input.
 
 ## Consequences
 
-Граница проще тестируется и объясняется; hallucination не становится заказом
-напрямую. При этом часть неоднозначных заявок чаще требует clarification.
+A catalog change needs no prompt update. New fields require schema, validation and evaluation work.
 
 ## Alternatives considered
 
-Полностью regex-based parser отклонён как слишком хрупкий для языкового
-разнообразия. Agent с ERP tools отклонён из-за недетерминизма и blast radius.
+An agent with buying tools would enlarge the effect of a prompt injection. A rules-only parser remains an option for narrower input formats.
+
+[Architecture and decisions](../architecture.md)

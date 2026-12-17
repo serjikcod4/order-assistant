@@ -1,15 +1,16 @@
 from datetime import timedelta
 from decimal import Decimal
 
-from lesson_08 import (
+from order_assistant.application.matching import evaluate_item, find_best_item, format_rejection
+from order_assistant.domain import (
     Brand,
     InventoryItem,
     OrderRequirements,
     RejectionReason,
-    evaluate_item,
-    find_best_item,
-    inventory,
-    requirements,
+)
+from order_assistant.infrastructure.demo_data import (
+    demo_inventory as inventory,
+    demo_requirements as requirements,
 )
 
 
@@ -74,6 +75,15 @@ def test_delivery_at_deadline_is_allowed() -> None:
     result = evaluate_item(create_item(), requirements)
 
     assert result.accepted
+
+
+def test_rejection_messages_preserve_the_limit_and_actual_value() -> None:
+    result = evaluate_item(inventory[1], requirements)
+
+    assert {format_rejection(reason) for reason in result.reasons} == {
+        "Insufficient stock. Required 500 units, available 400.",
+        "Unit price exceeds the limit. Maximum 250, quoted 270.",
+    }
 
 
 def test_price_at_maximum_limit_is_allowed() -> None:

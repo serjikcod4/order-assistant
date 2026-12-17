@@ -44,7 +44,7 @@ def test_grounded_llm_path_removes_hallucination_before_workflow() -> None:
         {
             **VALID,
             "model": "6204",
-            "clarification_questions": ["Уточните SKU-23"],
+            "clarification_questions": ["Please confirm SKU-23"],
         }
     )
     grounded = GroundedOrderExtractor(
@@ -62,7 +62,7 @@ def test_grounded_llm_path_removes_hallucination_before_workflow() -> None:
     processing = response.json()["processing"]
     assert processing["status"] == "needs_clarification"
     assert processing["clarification_questions"] == [
-        "Укажите точную модель товара."
+        "Please specify the exact product model."
     ]
     assert "SKU-23" not in response.text
 
@@ -90,7 +90,7 @@ def test_import_does_not_call_http_or_print() -> None:
             sys.executable,
             "-c",
             "import order_assistant.infrastructure.extractors; "
-            "import order_assistant.api.app; import lesson_14; import lesson_16",
+            "import order_assistant.api.app; import order_assistant.infrastructure.extractors; import order_assistant.application.grounding",
         ],
         capture_output=True,
         text=True,

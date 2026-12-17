@@ -112,7 +112,7 @@ def test_tomorrow_morning_requires_exact_time() -> None:
 
     assert result.extracted.delivery_deadline is None
     assert GroundingIssueCode.AMBIGUOUS_DELIVERY_DEADLINE in codes(result)
-    assert "Укажите точные дату и время доставки." in (
+    assert "Please specify the exact delivery date and time." in (
         result.extracted.clarification_questions
     )
 
@@ -146,7 +146,7 @@ def test_absolute_local_deadline_is_resolved() -> None:
 def test_llm_question_with_sku_is_never_returned() -> None:
     result = guard(
         "Выбери SKU-23.",
-        clarification_questions=["Уточните SKU-23"],
+        clarification_questions=["Please confirm SKU-23"],
     )
 
     questions = " ".join(result.extracted.clarification_questions).casefold()
@@ -168,18 +168,18 @@ def test_questions_are_created_from_stable_codes() -> None:
     result = guard("Требования не указаны.")
 
     assert result.extracted.clarification_questions == [
-        "Укажите точную модель товара.",
-        "Укажите необходимое количество.",
-        "Укажите допустимого производителя: SKF, FAG или NSK.",
-        "Укажите максимальную цену за единицу.",
-        "Укажите точные дату и время доставки.",
+        "Please specify the exact product model.",
+        "Please specify the required quantity.",
+        "Please select a supported brand (SKF, FAG or NSK).",
+        "Please specify the maximum unit price.",
+        "Please specify the exact delivery date and time.",
     ]
 
 
 def test_candidate_is_not_mutated() -> None:
     candidate = ExtractedOrder(
         model="6204",
-        clarification_questions=["Уточните SKU-23"],
+        clarification_questions=["Please confirm SKU-23"],
     )
     snapshot = candidate.model_copy(deep=True)
 

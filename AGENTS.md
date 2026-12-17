@@ -7,7 +7,7 @@
 - `application` owns workflows/use cases and depends on domain plus Protocol
   ports.
 - `infrastructure` implements ports for Ollama, persistence and ERP.
-- `api` is a thin transport/composition layer; lesson files are thin demos/re-exports.
+- `api` is a thin transport/composition layer.
 - Dependency direction is inward. Do not introduce circular imports or duplicate
   domain models across layers.
 

@@ -102,24 +102,24 @@ def find_best_item(
 def format_rejection(detail: RejectionDetail) -> str:
     if detail.code == RejectionReason.MODEL_MISMATCH:
         return (
-            "модель не соответствует запросу: "
-            f"ожидалась {detail.expected}, получена {detail.actual}"
+            "Model mismatch. "
+            f"Expected {detail.expected}, got {detail.actual}."
         )
     if detail.code == RejectionReason.BRAND_NOT_ALLOWED:
-        return f"производитель {detail.actual} запрещён; разрешены: {detail.expected}"
+        return f"Brand {detail.actual} is outside the allowed list ({detail.expected})."
     if detail.code == RejectionReason.INSUFFICIENT_STOCK:
         return (
-            "недостаточно товара: "
-            f"ожидалось {detail.expected}, доступно {detail.actual}"
+            "Insufficient stock. "
+            f"Required {detail.expected.removeprefix('>=')} units, available {detail.actual}."
         )
     if detail.code == RejectionReason.PRICE_TOO_HIGH:
         return (
-            "цена превышает ограничение: "
-            f"максимум {detail.expected}, фактически {detail.actual}"
+            "Unit price exceeds the limit. "
+            f"Maximum {detail.expected.removeprefix('<=')}, quoted {detail.actual}."
         )
     if detail.code == RejectionReason.DELIVERY_TOO_LATE:
         return (
-            "доставка слишком поздняя: "
-            f"требуется до {detail.expected}, доступна {detail.actual}"
+            "Delivery would be late. "
+            f"Required by {detail.expected}, available on {detail.actual}."
         )
-    return "неизвестная причина отклонения"
+    return "Unknown rejection reason."

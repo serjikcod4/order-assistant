@@ -1,35 +1,40 @@
-# Threat model: portfolio v1 candidate
+# Threat model
 
-## Scope and trust boundaries
+The service accepts untrusted buyer text, optional model output, HTTP requests
+and ERP responses. It handles purchase intent, approval records, audit metadata
+and credentials. A fabricated order and an accidental duplicate can both cost money.
 
-В scope входят FastAPI, local Ollama extraction, application workflow,
-PostgreSQL persistence и HTTP ERP contract/stub. Customer text, HTTP clients,
-LLM output и ERP responses считаются недоверенными. Human manager, database,
-Ollama host и ERP становятся доверенными только после production controls,
-которых demo полностью не реализует.
+**Identity warning** — never use demo headers in production. Anyone who can
+reach this demo can claim an administrator role. Keep it on a trusted local machine.
 
-| Threat | Existing control | Residual risk | Production recommendation |
-| --- | --- | --- | --- |
-| Prompt injection в customer text | LLM только извлекает поля; grounding отбрасывает commands/unsupported values; нет ERP tools | Новая формулировка может вызвать false extraction или лишнее clarification | Расширять adversarial datasets, мониторить drift, red-team prompt/guard, сохранять human approval |
-| Hallucinated fields | Schema + deterministic grounding + missing-field clarification + deterministic matching | Guard покрывает только поддержанные evidence patterns | Domain-labelled production eval, conservative fallback, versioned guard rollout |
-| Client-supplied identity | RBAC и единый `IdentityProvider` port | `DemoHeaderIdentityProvider` полностью подделываем; его нельзя использовать в production | OIDC/JWT validation, issuer/audience/signature checks, short-lived tokens, trusted gateway |
-| Forged approval | Approver берётся из resolved Actor, не body; state transition требует manager permission | Скомпрометированные demo headers позволяют forged approval | Production IdP, MFA для privileged role, immutable approval audit, separation of duties |
-| Leaked ERP token | `SecretStr`, bearer header формирует adapter; token не сохраняется и не возвращается в health/errors | Environment/process/container compromise раскрывает secret | Secrets manager, rotation, scoped credential, mTLS, egress policy, log redaction tests |
-| Replayed HTTP create | Server-owned stable idempotency key; ERP одинаковый key/payload не создаёт дубль | Украденный token позволяет replay; retention idempotency store ограничена ERP | Authenticated caller, bounded replay window, durable ERP idempotency store, key lifecycle policy |
-| Idempotency conflict | 409 классифицируется как permanent conflict; автоматического нового POST нет | Требуется ручное расследование; poisoned key может блокировать draft | Alert/runbook, payload fingerprint comparison, protected unique constraints |
-| Malicious ERP response | Strict DTO, Content-Type/size/schema/status/key/timezone checks; approved payload не берётся из response | Валидный, но ложный `order_id` всё ещё возможен при compromised ERP | TLS/mTLS, trusted CA, signed/audited responses, reconciliation monitoring |
-| Oversized ERP response | Жёсткий лимит 64 KiB до DTO parsing | HTTP library уже получила bytes до application check | Streaming response limit/reverse proxy limit, upstream quotas |
-| Timeout uncertainty | `UNKNOWN`, no nested retry, same-key retry и lookup-only reconciliation | Долгий outage оставляет manual queue неопределённых заявок | Scheduled reconciler, alert/SLO, max-age policy и operator runbook |
-| DoS против Ollama | Bounded concurrency/queue, queue timeout, circuit breaker, one worker recommendation | Process-local limits не координируют replicas; API всё ещё потребляет resources | Gateway rate limit, auth/quotas, external admission control, capacity/load tests |
-| Sensitive source text в logs/audit | Production audit хранит длину и HMAC fingerprint, не source/raw/reasoning; errors нормализованы | Infrastructure/access logs и explicit eval reports требуют отдельного контроля | Structured log allowlist, DLP scan, retention/access policy, encrypted debug workflow |
-| Compromised development headers | Документация явно запрещает production use; permission matrix централизована | Любой client может выбрать actor/role в demo | Не собирать production image/config с demo provider; startup fail-fast для trusted identity |
-| Database exposure | ORM отделён от API; secrets не входят в responses; containers non-root | DB содержит business drafts, approvals, reviews и submission metadata | Network isolation, TLS, least privilege, encryption/backup, audit logs, retention and restore tests |
+## Input and authorization
 
-## Important non-guarantees
+| Threat | Current control | Remaining work |
+| --- | --- | --- |
+| Prompt injection | Extraction has a fixed schema and no ERP or inventory tools. | Expand adversarial cases and monitor unexpected input. |
+| Hallucinated fields | Grounding checks source evidence and asks for clarification. | Review ambiguous units, date conventions and new languages. |
+| Client-supplied identity | Demo headers map requests to a role for testing. | Authenticate callers and derive roles from a trusted identity provider. |
+| Forged approval | Role and draft state checks gate submission. | Enforce real identities, separation of duties and tamper-resistant audit history. |
 
-- Grounding не является универсальной защитой от всех prompt injections.
-- Synthetic holdout не измеряет абсолютную production accuracy.
-- HMAC fingerprint скрывает source только пока key секретен и достаточно силён.
-- Idempotency предотвращает дубликат по contract, но не заменяет reconciliation,
-  monitoring или business compensation.
-- Demo identity и unauthenticated structured endpoint — production blockers.
+## ERP boundary
+
+| Threat | Current control | Remaining work |
+| --- | --- | --- |
+| Leaked ERP token | The HTTP adapter takes a configured bearer token. Plain HTTP requires explicit local configuration. | Use a secret manager, rotate credentials and restrict egress. |
+| Replayed HTTP create | The server derives a stable key from the draft ID. | Verify retention, concurrency and replay behavior with a vendor. |
+| Idempotency conflict | Conflicting keys and provider conflicts are handled explicitly. | Investigate payload differences before resubmitting. |
+| Malicious ERP response | The adapter validates response fields and reports contract errors. | Validate the upstream trust chain and monitor contract drift. |
+| Oversized ERP response | A 64 KiB limit rejects oversized buffered content. | Cap bytes during streaming or at the gateway to bound memory before buffering. |
+| Timeout uncertainty | Uncertain writes can be reconciled by key. | Monitor old pending records and assign an operator to investigate. |
+
+## Availability and privacy
+
+| Threat | Current control | Remaining work |
+| --- | --- | --- |
+| DoS | Inference concurrency, queue waits and circuit-breaker behavior are bounded per process. | Add ingress limits and quotas across workers. |
+| Sensitive source text | Audit records use a keyed fingerprint of the source. Local extraction still processes the input. | Review metadata, access logs, exports and retention before using customer data. |
+| Database exposure | In-memory defaults and explicit SQL configuration limit accidental persistence. | Restrict network access, encrypt backups and test restore procedures. |
+
+Review the [HTTP adapter](../order_assistant/infrastructure/http_erp.py),
+[authorization rules](../order_assistant/application/authorization.py) and
+[recovery procedure](recovery.md) alongside this document.

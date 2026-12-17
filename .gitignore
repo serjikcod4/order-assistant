@@ -18,12 +18,7 @@ htmlcov/
 eval_reports/
 *.log
 
-# Early standalone HTTP/auth lessons are not part of the portfolio application.
-# They remain local for course history and must be reviewed separately.
+# Keep local experiments and demo credentials out of version control.
 auth_client.py
 auth_server.py
-lesson_01.py
-lesson_02.py
-lesson_03.py
-lesson_04.py
-lesson_06.py
+lesson_*.py

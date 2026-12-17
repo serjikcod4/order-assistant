@@ -71,9 +71,9 @@ def test_migration_chain_has_one_0004_head() -> None:
     ]
 
 
-def test_lesson_21_import_is_silent() -> None:
+def test_http_erp_import_is_silent() -> None:
     result = subprocess.run(
-        [sys.executable, "-c", "import lesson_21"],
+        [sys.executable, "-c", "import order_assistant.infrastructure.http_erp"],
         cwd=ROOT,
         check=True,
         capture_output=True,

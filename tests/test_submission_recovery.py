@@ -3,18 +3,21 @@ import sys
 
 import pytest
 
-from lesson_08 import inventory
-from lesson_10 import MockOrderExtractor
-from lesson_11 import process_customer_order
-from lesson_12 import DraftService, FakeERPClient, InMemoryDraftRepository
-from lesson_13 import (
+from order_assistant.application.drafts import DraftService
+from order_assistant.application.submissions import ResilientOrderService
+from order_assistant.application.workflow import process_customer_order
+from order_assistant.domain import (
     ERPFailureMode,
     IdempotencyKeyConflictError,
-    InMemorySubmissionRepository,
     InvalidSubmissionStateError,
-    ResilientFakeERPClient,
-    ResilientOrderService,
     SubmissionStatus,
+)
+from order_assistant.infrastructure.demo_data import demo_inventory as inventory
+from order_assistant.infrastructure.erp import FakeERPClient, ResilientFakeERPClient
+from order_assistant.infrastructure.extractors import MockOrderExtractor
+from order_assistant.infrastructure.repositories import (
+    InMemoryDraftRepository,
+    InMemorySubmissionRepository,
 )
 
 
@@ -34,7 +37,7 @@ FULL_RESPONSE = {
 def create_approved_draft():
     draft_repository = InMemoryDraftRepository()
     processing_result = process_customer_order(
-        "Нужно 500 подшипников SKF 6204.",
+        "We need 500 SKF 6204 bearings.",
         MockOrderExtractor(FULL_RESPONSE),
         inventory,
     )
@@ -239,9 +242,9 @@ def test_unapproved_draft_cannot_be_submitted() -> None:
         service.submit_approved_draft(draft.draft_id, "submission-1")
 
 
-def test_importing_lesson_13_produces_no_output() -> None:
+def test_importing_submissions_produces_no_output() -> None:
     result = subprocess.run(
-        [sys.executable, "-c", "import lesson_13"],
+        [sys.executable, "-c", "import order_assistant.application.submissions"],
         check=True,
         capture_output=True,
         text=True,

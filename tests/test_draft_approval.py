@@ -4,18 +4,18 @@ from uuid import uuid4
 
 import pytest
 
-from lesson_08 import inventory
-from lesson_10 import MockOrderExtractor
-from lesson_11 import process_customer_order
-from lesson_12 import (
+from order_assistant.application.drafts import DraftService
+from order_assistant.application.workflow import process_customer_order
+from order_assistant.domain import (
     DraftNotFoundError,
-    DraftService,
     DraftStatus,
-    FakeERPClient,
-    InMemoryDraftRepository,
     InvalidDraftResultError,
     InvalidStatusTransitionError,
 )
+from order_assistant.infrastructure.demo_data import demo_inventory as inventory
+from order_assistant.infrastructure.erp import FakeERPClient
+from order_assistant.infrastructure.extractors import MockOrderExtractor
+from order_assistant.infrastructure.repositories import InMemoryDraftRepository
 
 
 FULL_RESPONSE = {
@@ -33,7 +33,7 @@ FULL_RESPONSE = {
 
 def create_processing_result(response_data: dict[str, object] = FULL_RESPONSE):
     return process_customer_order(
-        "Нужно 500 подшипников SKF 6204.",
+        "We need 500 SKF 6204 bearings.",
         MockOrderExtractor(response_data),
         inventory,
     )
@@ -179,9 +179,9 @@ def test_empty_approver_rejector_and_idempotency_key_are_rejected() -> None:
         service.create_approved_order(approved_draft.draft_id, "")
 
 
-def test_importing_lesson_12_produces_no_output() -> None:
+def test_importing_drafts_produces_no_output() -> None:
     result = subprocess.run(
-        [sys.executable, "-c", "import lesson_12"],
+        [sys.executable, "-c", "import order_assistant.application.drafts"],
         check=True,
         capture_output=True,
         text=True,

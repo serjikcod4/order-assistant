@@ -43,7 +43,7 @@ INVENTORY = [
 
 def create_approved_draft():
     result = process_customer_order(
-        "Нужно 500 подшипников SKF 6204.",
+        "We need 500 SKF 6204 bearings.",
         MockOrderExtractor(RESPONSE_DATA),
         INVENTORY,
     )
@@ -67,7 +67,7 @@ def test_package_imports_and_exposes_domain_models() -> None:
 
 def test_application_workflow_works_with_infrastructure_adapters() -> None:
     result = process_customer_order(
-        "Нужно 500 подшипников SKF 6204.",
+        "We need 500 SKF 6204 bearings.",
         MockOrderExtractor(RESPONSE_DATA),
         INVENTORY,
     )
@@ -98,15 +98,12 @@ def test_package_modules_import_without_output_or_circular_imports() -> None:
         "order_assistant.infrastructure.extractors",
         "order_assistant.infrastructure.repositories",
         "order_assistant.infrastructure.erp",
-        "lesson_08",
-        "lesson_10",
-        "lesson_11",
-        "lesson_12",
-        "lesson_13",
-        "lesson_14",
-        "lesson_15",
-        "lesson_16",
-        "lesson_17",
+        "order_assistant.infrastructure.demo_data",
+        "order_assistant.infrastructure.ollama_prompts",
+        "order_assistant.application.audits",
+        "order_assistant.application.runtime",
+        "order_assistant.infrastructure.http_erp",
+        "order_assistant.evaluation.scoring",
     ]
     command = "import importlib; " + "; ".join(
         f"importlib.import_module('{module}')" for module in modules
@@ -148,8 +145,10 @@ def test_timeout_after_creation_reconciles_without_duplicate() -> None:
     )
     submission = service.submit_approved_draft(draft.draft_id, "architecture-timeout")
 
+    assert submission.status == SubmissionStatus.UNKNOWN
+    assert erp_client.actual_creation_count == 1
+
     reconciled_submission = service.reconcile_submission(submission.submission_id)
 
-    assert submission.status == SubmissionStatus.SUCCEEDED
     assert reconciled_submission.status == SubmissionStatus.SUCCEEDED
     assert erp_client.actual_creation_count == 1

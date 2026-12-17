@@ -1,23 +1,21 @@
-# ADR 003: Idempotency и reconciliation
+# ADR 003 · Recover uncertain writes by key
 
-Status: Accepted for v1 candidate.
+Accepted for the v1 candidate
 
 ## Context
 
-После HTTP timeout невозможно знать, создала ERP заказ до потери ответа или нет.
-Слепой retry с новым ключом создаёт дубликат.
+An ERP may store a purchase and lose the response. Retrying with a new key can place the same order twice.
 
 ## Decision
 
-Submission получает stable server-owned idempotency key. Retry использует тот
-же key; reconciliation выполняет GET lookup и никогда не запускает create.
+Derive one key from the draft ID. Save intent before calling the ERP. Record uncertain outcomes and support a separate lookup by key. Reuse the original key for explicit retries.
 
 ## Consequences
 
-Timeout-after-creation восстанавливается без дубликата. ERP обязана соблюдать
-contract: одинаковый key/payload возвращает тот же заказ, конфликт даёт 409.
+Recovery depends on provider key retention and stable payload semantics. Operators need a way to investigate unresolved records.
 
 ## Alternatives considered
 
-At-most-once без retry теряет заказы; blind retry создаёт дубли; distributed
-transaction с внешней ERP непрактична для данного контракта.
+Blind retries can duplicate orders. Treating every timeout as a permanent failure can leave a real order unaccounted for.
+
+[Architecture and decisions](../architecture.md)

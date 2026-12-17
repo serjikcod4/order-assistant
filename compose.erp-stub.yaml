@@ -9,7 +9,7 @@ services:
       ERP_STUB_MODE: SUCCESS
       ERP_STUB_TIMEOUT_SECONDS: "2"
     ports:
-      - "${ERP_STUB_PORT:-18080}:8080"
+      - "127.0.0.1:${ERP_STUB_PORT:-18080}:8080"
     healthcheck:
       test:
         - CMD
